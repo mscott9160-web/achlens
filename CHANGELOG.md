@@ -2,11 +2,21 @@
 
 ## Unreleased
 
+## 0.2.0
+
 - Added an opt-in Streamable HTTP transport (`achlens serve --transport
   streamable-http`) for running one shared instance. It requires a bearer token
   beyond loopback, disables path input and sensitive-value reveal, caps request
   bodies, guards loopback against DNS rebinding, and serves `GET /healthz`.
   stdio remains the default.
+- HTTP mode: named, individually revocable client tokens
+  (`ACHLENS_HTTP_TOKENS=name:token,...`), per-client rate limiting (429 with
+  `Retry-After`, `ACHLENS_HTTP_RATE_LIMIT`), a concurrency cap (503,
+  `ACHLENS_HTTP_MAX_CONCURRENT`), and token-protected `GET /metrics` with no
+  file content or tokens in the output.
+- Added a non-root container image with pinned dependencies and a health check,
+  published to `ghcr.io/mscott9160-web/achlens` by the release workflow.
+- Fixed the README client configurations to run `achlens serve`.
 - Added the Sprint 0 repository foundation and CLI entry point.
 
 ## 0.1.7

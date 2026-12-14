@@ -39,3 +39,10 @@ jobs:
           python -c "print('Docs regeneration placeholder: no generator exists in Sprint 0')"
       - name: Dependency audit
         run: uv run pip-audit
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image and check the locked-down HTTP server
+        run: ./scripts/docker_smoke.sh
