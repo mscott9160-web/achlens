@@ -5,6 +5,7 @@ from mcp.server import MCPServer
 from achlens import __version__
 
 from .config import ServerConfig
+from .http import HttpSettings
 from .prompts import debug_ach_file, explain_returns
 from .resources import layouts_resource, reference_resource, rules_resource
 from .tools import (
@@ -26,7 +27,8 @@ mcp = MCPServer("achlens", version=__version__, log_level=_config.log_level)
 @mcp.tool()
 def server_status() -> dict[str, str]:
     """Return the local achlens server status."""
-    return {"name": "achlens", "status": "ready", "transport": "stdio"}
+    transport = ServerConfig.from_environment().transport
+    return {"name": "achlens", "status": "ready", "transport": transport}
 
 
 mcp.tool()(validate_ach_file)
@@ -69,6 +71,13 @@ mcp.prompt(
 def run() -> None:
     """Run achlens over the SDK's default stdio transport."""
     mcp.run()
+
+
+def run_http(settings: "HttpSettings") -> None:
+    """Run achlens over Streamable HTTP with the given network settings."""
+    from .http import serve_http
+
+    serve_http(mcp, settings)
 
 
 __all__ = [
