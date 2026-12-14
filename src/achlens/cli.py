@@ -18,11 +18,45 @@ def cli_callback() -> None:
 
 
 @app.command()
-def serve() -> None:
-    """Run the MCP server over stdio."""
-    from achlens.server.app import run
+def serve(
+    transport: str = typer.Option(
+        "stdio",
+        "--transport",
+        "-t",
+        help="stdio (default, local) or streamable-http (shared instance).",
+    ),
+    host: str | None = typer.Option(
+        None, help="HTTP bind address. Default 127.0.0.1 (ACHLENS_HTTP_HOST)."
+    ),
+    port: int | None = typer.Option(
+        None, help="HTTP port. Default 8000 (ACHLENS_HTTP_PORT)."
+    ),
+    path: str | None = typer.Option(
+        None, help="HTTP endpoint path. Default /mcp (ACHLENS_HTTP_PATH)."
+    ),
+) -> None:
+    """Run the MCP server over stdio or Streamable HTTP."""
+    if transport == "stdio":
+        if host or port or path:
+            raise typer.BadParameter(
+                "--host/--port/--path need --transport streamable-http"
+            )
+        from achlens.server.app import run
 
-    run()
+        run()
+        return
+    if transport != "streamable-http":
+        raise typer.BadParameter("transport must be stdio or streamable-http")
+    from achlens.server.app import run_http
+    from achlens.server.http import HttpConfigError, HttpSettings
+
+    settings = HttpSettings.from_environment(host=host, port=port, path=path)
+    try:
+        settings.validate()
+    except HttpConfigError as error:
+        typer.echo(f"achlens: {error}", err=True)
+        raise typer.Exit(code=2) from error
+    run_http(settings)
 
 
 def _emit(result: dict[str, object]) -> None:

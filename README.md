@@ -54,7 +54,7 @@ Create `.vscode/mcp.json` in your workspace:
     "achlens": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["achlens"]
+      "args": ["achlens", "serve"]
     }
   }
 }
@@ -69,7 +69,7 @@ configuration:
 {
   "achlens": {
     "command": "uvx",
-    "args": ["achlens"]
+    "args": ["achlens", "serve"]
   }
 }
 ```
@@ -86,6 +86,53 @@ repair. See [docs/tools.md](docs/tools.md) for the current tool surface.
 Sensitive fields are masked by default. Configure `ACHLENS_ALLOWED_ROOTS` to
 enable MCP path inputs; otherwise provide file content directly. See
 [SECURITY.md](SECURITY.md) for the data and write boundaries.
+
+### Shared instance over Streamable HTTP
+
+stdio is the default and the right choice for most people: the ACH file never
+leaves your machine. If your organization wants one shared achlens inside its
+own network, run it over Streamable HTTP instead:
+
+```bash
+export ACHLENS_HTTP_TOKEN="$(openssl rand -hex 32)"
+uvx achlens serve --transport streamable-http --host 0.0.0.0 --port 8000
+```
+
+Clients connect to `http://<host>:8000/mcp` and send
+`Authorization: Bearer <token>`. For example, in VS Code `mcp.json`:
+
+```json
+{
+  "servers": {
+    "achlens": {
+      "type": "http",
+      "url": "https://achlens.internal.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${input:achlens-token}" }
+    }
+  },
+  "inputs": [
+    { "id": "achlens-token", "type": "promptString", "password": true,
+      "description": "achlens token" }
+  ]
+}
+```
+
+HTTP mode is locked down by default:
+
+- It refuses to listen beyond loopback without `ACHLENS_HTTP_TOKEN` (24+
+  characters). Tokens are compared in constant time.
+- Path input is off even if `ACHLENS_ALLOWED_ROOTS` is set, because a path
+  would name a file on the server, not the caller's machine. That also keeps
+  path-mode repair from writing files. Send files as `content`.
+- Sensitive values stay masked even if `ACHLENS_ALLOW_REVEAL=1`.
+- Request bodies are capped relative to `ACHLENS_MAX_BYTES`.
+- Loopback servers check `Host`/`Origin` against DNS rebinding. For a
+  non-loopback server you can also pin hostnames with
+  `ACHLENS_HTTP_ALLOWED_HOSTS` and `ACHLENS_HTTP_ALLOWED_ORIGINS`.
+- Sessions are stateless, and file content is never logged.
+
+Terminate TLS at your reverse proxy or load balancer; achlens serves plain
+HTTP. `GET /healthz` is open for health checks.
 
 ## Development
 

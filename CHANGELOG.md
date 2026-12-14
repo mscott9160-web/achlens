@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added an opt-in Streamable HTTP transport (`achlens serve --transport
+  streamable-http`) for running one shared instance. It requires a bearer token
+  beyond loopback, disables path input and sensitive-value reveal, caps request
+  bodies, guards loopback against DNS rebinding, and serves `GET /healthz`.
+  stdio remains the default.
 - Added the Sprint 0 repository foundation and CLI entry point.
 
 ## 0.1.7

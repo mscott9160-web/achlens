@@ -25,6 +25,20 @@ and files above `ACHLENS_MAX_BYTES` are rejected.
 The CLI accepts explicit local paths because it is a user-run command-line
 program. MCP path access remains subject to the allowlist.
 
+## Streamable HTTP Mode
+
+`achlens serve --transport streamable-http` exposes the server on the network,
+so it applies stricter rules than stdio regardless of environment settings:
+
+- Startup fails when binding beyond loopback without `ACHLENS_HTTP_TOKEN`
+  (minimum 24 characters, compared in constant time).
+- Path input is disabled even when `ACHLENS_ALLOWED_ROOTS` is set, so remote
+  callers cannot read or write files on the server.
+- `ACHLENS_ALLOW_REVEAL` is ignored; sensitive values stay masked.
+- Request bodies are capped at twice `ACHLENS_MAX_BYTES` plus framing overhead.
+- Loopback servers enforce Host/Origin allowlists against DNS rebinding.
+- Sessions are stateless and request content is not logged.
+
 ## Writes
 
 Only the repair tool writes files. Path-mode repair writes a new sibling file
