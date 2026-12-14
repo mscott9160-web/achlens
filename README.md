@@ -94,9 +94,19 @@ leaves your machine. If your organization wants one shared achlens inside its
 own network, run it over Streamable HTTP instead:
 
 ```bash
-export ACHLENS_HTTP_TOKEN="$(openssl rand -hex 32)"
+export ACHLENS_HTTP_TOKENS="ci:$(openssl rand -hex 32),alice:$(openssl rand -hex 32)"
 uvx achlens serve --transport streamable-http --host 0.0.0.0 --port 8000
 ```
+
+Or with Docker:
+
+```bash
+docker run -p 8000:8000 -e ACHLENS_HTTP_TOKENS="team:$(openssl rand -hex 32)" \
+  ghcr.io/mscott9160-web/achlens:latest
+```
+
+Give each client its own named token so you can revoke one by removing its entry
+and restarting. `ACHLENS_HTTP_TOKEN` still works for a single shared token.
 
 Clients connect to `http://<host>:8000/mcp` and send
 `Authorization: Bearer <token>`. For example, in VS Code `mcp.json`:
@@ -119,8 +129,12 @@ Clients connect to `http://<host>:8000/mcp` and send
 
 HTTP mode is locked down by default:
 
-- It refuses to listen beyond loopback without `ACHLENS_HTTP_TOKEN` (24+
-  characters). Tokens are compared in constant time.
+- It refuses to listen beyond loopback without a token (24+ characters).
+  Tokens are compared in constant time.
+- Each client is rate limited (`ACHLENS_HTTP_RATE_LIMIT`, default 120 requests
+  per minute; 429 with `Retry-After`), and concurrent requests are capped
+  (`ACHLENS_HTTP_MAX_CONCURRENT`, default 8; 503 when busy) because validation
+  is CPU-bound.
 - Path input is off even if `ACHLENS_ALLOWED_ROOTS` is set, because a path
   would name a file on the server, not the caller's machine. That also keeps
   path-mode repair from writing files. Send files as `content`.
@@ -132,7 +146,9 @@ HTTP mode is locked down by default:
 - Sessions are stateless, and file content is never logged.
 
 Terminate TLS at your reverse proxy or load balancer; achlens serves plain
-HTTP. `GET /healthz` is open for health checks.
+HTTP. `GET /healthz` is open for health checks. `GET /metrics` (token required)
+returns Prometheus counters for requests by client and status, rejections,
+latency, and in-flight requests, with no file content.
 
 ## Development
 

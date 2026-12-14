@@ -30,8 +30,12 @@ program. MCP path access remains subject to the allowlist.
 `achlens serve --transport streamable-http` exposes the server on the network,
 so it applies stricter rules than stdio regardless of environment settings:
 
-- Startup fails when binding beyond loopback without `ACHLENS_HTTP_TOKEN`
-  (minimum 24 characters, compared in constant time).
+- Startup fails when binding beyond loopback without `ACHLENS_HTTP_TOKEN` or
+  `ACHLENS_HTTP_TOKENS` (minimum 24 characters each, compared in constant
+  time). Named tokens let one client be revoked without affecting others.
+- Per-client rate limits and a concurrency cap bound resource use; `/metrics`
+  requires a token and never includes request content or tokens.
+- The container image runs as a non-root user.
 - Path input is disabled even when `ACHLENS_ALLOWED_ROOTS` is set, so remote
   callers cannot read or write files on the server.
 - `ACHLENS_ALLOW_REVEAL` is ignored; sensitive values stay masked.
