@@ -81,7 +81,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        run: gh release create "${RELEASE_TAG}" --target "${GITHUB_SHA}" --generate-notes
+        # A release created first from the GitHub Releases page is fine: keep it.
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "Release ${RELEASE_TAG} already exists; leaving it as is."
+          else
+            gh release create "${RELEASE_TAG}" --target "${GITHUB_SHA}" --generate-notes
+          fi
 
   image:
     if: github.event_name == 'workflow_dispatch'
