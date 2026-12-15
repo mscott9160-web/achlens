@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added a reproducible demo (`scripts/demo.py`) that drives a real MCP stdio
+  session: generate a broken synthetic file, validate, explain control totals,
+  repair, and re-validate. Its transcript is in the README and `docs/demo.md`,
+  and CI fails if it drifts from the tools' output.
+
 ## 0.2.0
 
 - Added an opt-in Streamable HTTP transport (`achlens serve --transport
